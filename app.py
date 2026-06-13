@@ -5,7 +5,11 @@ renders sidebar hard-filter controls and funnel-size sliders, and runs
 src.pipeline.search() to display ranked results.
 """
 
+import io
+
+import pandas as pd
 import streamlit as st
+
 from src import config
 from src.data import load_inventory
 from src.index import EmbeddingIndex
@@ -97,3 +101,15 @@ if st.button("Search", type="primary") or query:
         "stage1_score", "stage2_score", "match_explanation", "description",
     ]
     st.dataframe(results[display_cols], use_container_width=True, hide_index=True, column_config={"match_explanation": st.column_config.TextColumn("Why it matched", width="medium")})
+
+    if len(results) > 0:
+        col1, col2 = st.columns(2)
+        with col1:
+            csv_data = results[display_cols].to_csv(index=False).encode("utf-8")
+            st.download_button("Download CSV", data=csv_data, file_name="specseek_results.csv", mime="text/csv")
+        with col2:
+            buffer = io.BytesIO()
+            with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+                results[display_cols].to_excel(writer, sheet_name="Results", index=False)
+            buffer.seek(0)
+            st.download_button("Download Excel", data=buffer.getvalue(), file_name="specseek_results.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
