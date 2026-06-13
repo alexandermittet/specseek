@@ -1,3 +1,9 @@
+"""Script to generate synthetic sample datacenter inventory.
+
+Generates data/sample_inventory.xlsx used by the app and tests — ~65 rows
+across categories (Server, CPU, RAM, Storage, GPU, NIC, Switch, PSU).
+"""
+
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
