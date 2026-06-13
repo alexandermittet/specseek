@@ -14,6 +14,7 @@ class EmbeddingIndex:
 
     def __init__(self, model_name: str = config.BIENCODER_MODEL):
         """Initialize the embedding index with a SentenceTransformer model."""
+        self.model_name = model_name
         self.model = SentenceTransformer(model_name)
 
     def build_or_load(self, df: pd.DataFrame, source_path: Path, cache_dir: Path = config.CACHE_DIR) -> np.ndarray:
@@ -22,9 +23,11 @@ class EmbeddingIndex:
         with open(source_path, "rb") as f:
             file_hash = hashlib.md5(f.read()).hexdigest()
 
-        # Prepare cache directory and file path
+        # Prepare cache directory and file path. The model name is included so
+        # switching embedding models can't silently load another model's cache.
         cache_dir.mkdir(parents=True, exist_ok=True)
-        cache_file = cache_dir / f"embeddings_{file_hash}.npy"
+        model_slug = self.model_name.replace("/", "_")
+        cache_file = cache_dir / f"embeddings_{model_slug}_{file_hash}.npy"
 
         # Try to load from cache
         if cache_file.exists():
@@ -45,9 +48,9 @@ class EmbeddingIndex:
 
     def rough_sort(self, query: str, df: pd.DataFrame, embeddings: np.ndarray, top_n: int) -> pd.DataFrame:
         """Rank a filtered subset of inventory rows by cosine similarity to the query."""
-        # Embed the query
+        # Embed the query, using BGE's recommended retrieval instruction prefix
         query_emb = self.model.encode(
-            [query],
+            [config.BIENCODER_QUERY_PREFIX + query],
             normalize_embeddings=True,
             convert_to_numpy=True
         )[0]
