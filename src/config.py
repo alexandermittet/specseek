@@ -8,7 +8,16 @@ CACHE_DIR = DATA_DIR / ".cache"
 SAMPLE_INVENTORY_PATH = DATA_DIR / "sample_inventory.xlsx"
 
 # Stage 1 (rough sort): fast bi-encoder over the whole filtered catalog.
-BIENCODER_MODEL = "all-MiniLM-L6-v2"
+BIENCODER_MODEL = "BAAI/bge-small-en-v1.5"
+
+# BGE models are trained to use this instruction prefix on queries (not on
+# indexed documents) for retrieval tasks; it measurably improves ranking quality.
+BIENCODER_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+
+# Reciprocal Rank Fusion constant used to combine BM25 (lexical) and bi-encoder
+# (semantic) rankings in Stage 1. Standard default from the RRF literature;
+# larger values flatten the influence of rank position.
+RRF_K = 60
 
 # Stage 2 (fine sort): slower, more accurate cross-encoder over the Stage 1 shortlist.
 CROSSENCODER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
