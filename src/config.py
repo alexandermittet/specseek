@@ -29,11 +29,13 @@ DEFAULT_TOP_K = 10
 # Columns concatenated to build the text used for embedding and reranking.
 SEARCH_TEXT_COLUMNS = ["name", "category", "vendor", "model_number", "description"]
 
-# Numeric spec columns exposed as min/max hard filters in the UI.
-NUMERIC_FILTER_COLUMNS = ["ram_gb", "storage_tb", "cpu_cores", "price_usd", "power_watts"]
+# Columns excluded from auto-detected hard filters: identifiers and free-text
+# fields that shouldn't become numeric ranges or multiselects.
+FILTER_EXCLUDE_COLUMNS = ["row_idx", "item_id", "name", "model_number", "description", "search_text"]
 
-# Categorical columns exposed as multiselect hard filters in the UI.
-CATEGORICAL_FILTER_COLUMNS = ["category", "vendor", "form_factor"]
+# Maximum number of distinct values a string-dtype column can have to still
+# be treated as a categorical hard filter (multiselect) rather than skipped.
+CATEGORICAL_CARDINALITY_LIMIT = 50
 
 # Full set of columns expected in the inventory spreadsheet.
 INVENTORY_COLUMNS = [
