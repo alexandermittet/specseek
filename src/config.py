@@ -6,6 +6,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 CACHE_DIR = DATA_DIR / ".cache"
 SAMPLE_INVENTORY_PATH = DATA_DIR / "sample_inventory.xlsx"
+FEEDBACK_LOG_PATH = DATA_DIR / "feedback.jsonl"
 
 # Stage 1 (rough sort): fast bi-encoder over the whole filtered catalog.
 BIENCODER_MODEL = "BAAI/bge-small-en-v1.5"
