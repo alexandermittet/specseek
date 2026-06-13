@@ -103,6 +103,9 @@ if st.button("Search", type="primary") or query:
             for _, row in results.iterrows():
                 cols = st.columns([4, 1])
                 cols[0].write(f"#{row['rank']}: {row['name']}")
-                rating = cols[1].feedback("thumbs", key=f"feedback_{row['item_id']}_{row['rank']}")
-                if rating is not None:
+                feedback_key = f"feedback_{row['item_id']}_{row['rank']}"
+                rating = cols[1].feedback("thumbs", key=feedback_key)
+                state_key = f"feedback_state_{row['item_id']}_{row['rank']}"
+                if rating is not None and st.session_state.get(state_key) != rating:
                     record_feedback(query, row["item_id"], int(row["rank"]), "up" if rating == 1 else "down")
+                    st.session_state[state_key] = rating
