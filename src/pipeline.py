@@ -9,6 +9,7 @@ import pandas as pd
 import numpy as np
 
 from src import config
+from src.explain import explain_match
 from src.filters import apply_hard_filters
 from src.index import EmbeddingIndex
 from src.rerank import CrossEncoderReranker
@@ -50,6 +51,7 @@ def search(
         result["stage1_score"] = pd.Series(dtype=float)
         result["stage2_score"] = pd.Series(dtype=float)
         result["rank"] = pd.Series(dtype=int)
+        result["match_explanation"] = pd.Series(dtype=str)
         return result
 
     # Check for no-semantic-search fallback
@@ -58,6 +60,7 @@ def search(
         result["stage1_score"] = float("nan")
         result["stage2_score"] = float("nan")
         result["rank"] = range(1, len(result) + 1)
+        result["match_explanation"] = ""
         return result
 
     # Stage 1: Bi-encoder rough sort (adds stage1_score column)
@@ -68,5 +71,7 @@ def search(
 
     # Add rank (1-indexed, highest stage2_score = rank 1)
     final["rank"] = range(1, len(final) + 1)
+
+    final["match_explanation"] = final.apply(lambda row: explain_match(query, row), axis=1)
 
     return final
