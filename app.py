@@ -12,6 +12,7 @@ import streamlit as st
 
 from src import config
 from src.data import load_inventory
+from src.filters import detect_filter_columns, filter_label
 from src.index import EmbeddingIndex
 from src.rerank import CrossEncoderReranker
 from src.pipeline import search
@@ -45,43 +46,24 @@ embeddings = get_embeddings(embedding_index, df)
 st.sidebar.header("Hard Filters")
 filters = {}
 
-# Numeric "at least" filters
-ram_min = st.sidebar.number_input("Min RAM (GB)", min_value=0.0, value=0.0)
-if ram_min > 0:
-    filters["ram_gb_min"] = ram_min
+numeric_columns, categorical_columns = detect_filter_columns(df)
 
-storage_min = st.sidebar.number_input("Min Storage (TB)", min_value=0.0, value=0.0)
-if storage_min > 0:
-    filters["storage_tb_min"] = storage_min
+for col in numeric_columns:
+    label = filter_label(col)
+    min_col, max_col = st.sidebar.columns(2)
+    min_val = min_col.number_input(f"Min {label}", min_value=0.0, value=0.0, key=f"{col}_min_input")
+    max_val = max_col.number_input(f"Max {label}", min_value=0.0, value=0.0, key=f"{col}_max_input")
+    if min_val > 0:
+        filters[f"{col}_min"] = min_val
+    if max_val > 0:
+        filters[f"{col}_max"] = max_val
 
-cpu_min = st.sidebar.number_input("Min CPU Cores", min_value=0.0, value=0.0)
-if cpu_min > 0:
-    filters["cpu_cores_min"] = cpu_min
-
-# Numeric "at most" filters
-price_max = st.sidebar.number_input("Max Price (USD)", min_value=0.0, value=0.0)
-if price_max > 0:
-    filters["price_usd_max"] = price_max
-
-power_max = st.sidebar.number_input("Max Power (W)", min_value=0.0, value=0.0)
-if power_max > 0:
-    filters["power_watts_max"] = power_max
-
-# Categorical filters
-category_options = sorted(df["category"].dropna().unique())
-category_selection = st.sidebar.multiselect("Category", options=category_options)
-if category_selection:
-    filters["category"] = category_selection
-
-vendor_options = sorted(df["vendor"].dropna().unique())
-vendor_selection = st.sidebar.multiselect("Vendor", options=vendor_options)
-if vendor_selection:
-    filters["vendor"] = vendor_selection
-
-form_factor_options = sorted(df["form_factor"].dropna().unique())
-form_factor_selection = st.sidebar.multiselect("Form Factor", options=form_factor_options)
-if form_factor_selection:
-    filters["form_factor"] = form_factor_selection
+for col in categorical_columns:
+    label = filter_label(col)
+    options = sorted(df[col].dropna().unique())
+    selection = st.sidebar.multiselect(label, options=options)
+    if selection:
+        filters[col] = selection
 
 st.sidebar.header("Funnel Settings")
 top_n = st.sidebar.slider("Stage 1 shortlist size", min_value=10, max_value=200, value=config.DEFAULT_TOP_N, step=10)

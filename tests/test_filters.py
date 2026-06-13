@@ -1,7 +1,8 @@
 """Tests for the hard-filter module (no ML models needed)."""
 
 import pandas as pd
-from src.filters import apply_hard_filters
+from src import config
+from src.filters import apply_hard_filters, detect_filter_columns
 
 
 def build_test_inventory():
@@ -136,3 +137,44 @@ def test_cpu_cores_filter_with_mostly_nan():
     result = apply_hard_filters(df, {"cpu_cores_min": 10.0})
     assert len(result) == 3
     assert set(result["item_id"].tolist()) == {"item_1", "item_5", "item_6"}
+
+
+def test_detect_filter_columns_on_raw_inventory():
+    """Auto-detected columns should match expected numeric/categorical split on raw inventory."""
+    df = build_test_inventory()
+    numeric_columns, categorical_columns = detect_filter_columns(df)
+
+    assert numeric_columns == ["cpu_cores", "power_watts", "price_usd", "ram_gb", "storage_tb"]
+    assert categorical_columns == ["category", "form_factor", "in_stock", "vendor"]
+
+    excluded = {"item_id", "name", "model_number", "description"}
+    assert excluded.isdisjoint(numeric_columns)
+    assert excluded.isdisjoint(categorical_columns)
+
+
+def test_detect_filter_columns_excludes_row_idx_and_search_text():
+    """row_idx and search_text (added by load_inventory) should be excluded from detection."""
+    from src.data import load_inventory
+
+    df = load_inventory()
+    numeric_columns, categorical_columns = detect_filter_columns(df)
+
+    assert "row_idx" not in numeric_columns
+    assert "row_idx" not in categorical_columns
+    assert "search_text" not in numeric_columns
+    assert "search_text" not in categorical_columns
+
+
+def test_detect_filter_columns_excludes_high_cardinality_object_column():
+    """Object columns with more distinct values than the cardinality limit are excluded."""
+    num_rows = config.CATEGORICAL_CARDINALITY_LIMIT + 1
+    df = pd.DataFrame({
+        "category": ["Server"] * num_rows,
+        "free_text_field": [f"unique value {i}" for i in range(num_rows)],
+    })
+
+    numeric_columns, categorical_columns = detect_filter_columns(df)
+
+    assert "free_text_field" not in numeric_columns
+    assert "free_text_field" not in categorical_columns
+    assert categorical_columns == ["category"]
