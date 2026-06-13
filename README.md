@@ -26,9 +26,9 @@ The search UI opens at `http://localhost:8501/`. Use the sidebar to apply hard f
 
 ## How Search Works
 
-SpecSeek uses a **3-stage funnel** to balance speed and accuracy:
+SpecSeek combines hard-rule filtering with a 2-stage semantic search funnel:
 
-### Stage 1: Hard Filters
+### Hard Filters
 Numeric specs and categorical constraints are applied first to the entire catalog. Filter by:
 - Min/max RAM, storage, CPU cores
 - Max price and power
@@ -37,13 +37,17 @@ Numeric specs and categorical constraints are applied first to the entire catalo
 
 This stage drastically shrinks the candidate pool.
 
-### Stage 2: Semantic Ranking (Bi-Encoder)
-A fast embedding model (`all-MiniLM-L6-v2`) embeds your free-text query and every filtered item's description once (cached for speed). Items are ranked by cosine similarity and the top N candidates are kept (default N=100, adjustable in the UI).
+### Stage 1: Hybrid Rough Sort (Bi-Encoder + BM25)
+The filtered candidates are ranked by a hybrid of two signals, combined via Reciprocal Rank Fusion:
+- **Semantic**: a `BAAI/bge-small-en-v1.5` bi-encoder embeds your free-text query and every item's `search_text` (embeddings are cached for speed), ranking by cosine similarity. This catches paraphrases and meaning (e.g. "fast storage" -> "NVMe SSD").
+- **Lexical**: BM25 over tokenized `search_text` catches exact-token matches (model numbers, vendor names) that embeddings can miss.
 
-### Stage 3: Fine-Grained Reranking (Cross-Encoder)
-A more powerful cross-encoder model (`cross-encoder/ms-marco-MiniLM-L-6-v2`) re-scores the shortlist from Stage 2 with much higher accuracy. Returns the final top K results (default K=10, adjustable).
+The top N candidates are kept (default N=100, adjustable in the UI).
 
-This 3-stage approach keeps the UI responsive while ensuring top results are highly relevant.
+### Stage 2: Fine-Grained Reranking (Cross-Encoder)
+A more powerful cross-encoder model (`cross-encoder/ms-marco-MiniLM-L-6-v2`) re-scores the shortlist from Stage 1 with much higher accuracy, and adds a short `match_explanation` for each result. Returns the final top K results (default K=10, adjustable).
+
+This funnel approach keeps the UI responsive while ensuring top results are highly relevant.
 
 ## Inventory Schema
 
@@ -102,6 +106,7 @@ specseek/
 
 - **Python 3.12** — pinned in `.python-version`.
 - **PyTorch compatibility**: `torch<2.3` is pinned because PyTorch 2.3+ dropped macOS x86_64 (Intel Mac) wheel support. If you're on Apple Silicon (M1/M2/M3), you can remove this constraint.
+- **Version pins**: `sentence-transformers>=3.0,<4.0`, `transformers<4.50`, and `numpy>=1.26,<2.0` are pinned together — unbounded `sentence-transformers` resolves to a version requiring `transformers>=5` and `torch>=2.4` (conflicting with the pin above), and torch 2.2.2 requires numpy<2.0.
 - **Core libraries**: pandas, openpyxl (Excel I/O), sentence-transformers (semantic models), numpy, streamlit (UI), anthropic (reserved for future LLM reranker — see ROADMAP.md).
 
 Run `uv sync` to install all pinned versions.

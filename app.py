@@ -1,3 +1,10 @@
+"""Streamlit entrypoint for the SpecSeek search UI.
+
+Loads the inventory and ML models (cached via @st.cache_data/@st.cache_resource),
+renders sidebar hard-filter controls and funnel-size sliders, and runs
+src.pipeline.search() to display ranked results.
+"""
+
 import streamlit as st
 from src import config
 from src.data import load_inventory
