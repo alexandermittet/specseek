@@ -37,6 +37,18 @@ FILTER_EXCLUDE_COLUMNS = ["row_idx", "item_id", "name", "model_number", "descrip
 # be treated as a categorical hard filter (multiselect) rather than skipped.
 CATEGORICAL_CARDINALITY_LIMIT = 50
 
+# Human-friendly labels for auto-detected filter columns whose default
+# `.replace("_", " ").title()` rendering reads poorly (e.g. "Ram Gb").
+FILTER_LABEL_OVERRIDES = {
+    "ram_gb": "RAM (GB)",
+    "storage_tb": "Storage (TB)",
+    "cpu_cores": "CPU Cores",
+    "price_usd": "Price (USD)",
+    "power_watts": "Power (W)",
+    "form_factor": "Form Factor",
+    "in_stock": "In Stock",
+}
+
 # Full set of columns expected in the inventory spreadsheet.
 INVENTORY_COLUMNS = [
     "item_id",
