@@ -2,7 +2,6 @@
 
 import pytest
 import pandas as pd
-import numpy as np
 from src import config
 from src.data import load_inventory
 from src.index import EmbeddingIndex
