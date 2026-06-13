@@ -87,6 +87,6 @@ if st.button("Search", type="primary") or query:
         "rank", "name", "category", "vendor", "model_number",
         "ram_gb", "storage_tb", "cpu_cores", "form_factor",
         "price_usd", "power_watts", "in_stock",
-        "stage1_score", "stage2_score", "description",
+        "stage1_score", "stage2_score", "match_explanation", "description",
     ]
-    st.dataframe(results[display_cols], use_container_width=True, hide_index=True)
+    st.dataframe(results[display_cols], use_container_width=True, hide_index=True, column_config={"match_explanation": st.column_config.TextColumn("Why it matched", width="medium")})
