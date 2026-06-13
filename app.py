@@ -1,7 +1,7 @@
 import streamlit as st
 from src import config
 from src.data import load_inventory
-from src.filters import detect_filter_columns
+from src.filters import detect_filter_columns, filter_label
 from src.index import EmbeddingIndex
 from src.rerank import CrossEncoderReranker
 from src.pipeline import search
@@ -38,7 +38,7 @@ filters = {}
 numeric_columns, categorical_columns = detect_filter_columns(df)
 
 for col in numeric_columns:
-    label = col.replace("_", " ").title()
+    label = filter_label(col)
     min_col, max_col = st.sidebar.columns(2)
     min_val = min_col.number_input(f"Min {label}", min_value=0.0, value=0.0, key=f"{col}_min_input")
     max_val = max_col.number_input(f"Max {label}", min_value=0.0, value=0.0, key=f"{col}_max_input")
@@ -48,7 +48,7 @@ for col in numeric_columns:
         filters[f"{col}_max"] = max_val
 
 for col in categorical_columns:
-    label = col.replace("_", " ").title()
+    label = filter_label(col)
     options = sorted(df[col].dropna().unique())
     selection = st.sidebar.multiselect(label, options=options)
     if selection:

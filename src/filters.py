@@ -27,7 +27,7 @@ def apply_hard_filters(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
 
 def detect_filter_columns(
     df: pd.DataFrame,
-    exclude: list[str] = config.FILTER_EXCLUDE_COLUMNS,
+    exclude: list[str] | None = None,
     max_categories: int = config.CATEGORICAL_CARDINALITY_LIMIT,
 ) -> tuple[list[str], list[str]]:
     """Auto-detect numeric and categorical hard-filter columns from a DataFrame.
@@ -53,6 +53,9 @@ def detect_filter_columns(
         - `categorical_columns`: bool-dtype columns, plus string-dtype
           columns whose distinct value count is within `max_categories`.
     """
+    if exclude is None:
+        exclude = config.FILTER_EXCLUDE_COLUMNS
+
     numeric_columns = []
     categorical_columns = []
 
@@ -71,3 +74,13 @@ def detect_filter_columns(
                 categorical_columns.append(col)
 
     return sorted(numeric_columns), sorted(categorical_columns)
+
+
+def filter_label(col: str) -> str:
+    """Return a human-friendly sidebar label for an auto-detected filter column.
+
+    Uses `config.FILTER_LABEL_OVERRIDES` for columns whose default
+    title-cased rendering reads poorly (e.g. "Ram Gb" -> "RAM (GB)"),
+    falling back to `col.replace("_", " ").title()` otherwise.
+    """
+    return config.FILTER_LABEL_OVERRIDES.get(col, col.replace("_", " ").title())
