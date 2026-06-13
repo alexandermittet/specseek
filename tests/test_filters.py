@@ -1,7 +1,6 @@
 """Tests for the hard-filter module (no ML models needed)."""
 
 import pandas as pd
-import pytest
 from src.filters import apply_hard_filters
 
 
