@@ -16,6 +16,7 @@ from src.filters import detect_filter_columns, filter_label
 from src.index import EmbeddingIndex
 from src.rerank import CrossEncoderReranker
 from src.pipeline import search
+from src.feedback import record_feedback
 
 st.set_page_config(page_title="SpecSeek", layout="wide")
 st.title("SpecSeek — Datacenter Parts Search")
@@ -96,3 +97,15 @@ if st.button("Search", type="primary") or query:
                 results[export_cols].to_excel(writer, sheet_name="Results", index=False)
             buffer.seek(0)
             st.download_button("Download Excel", data=buffer.getvalue(), file_name="specseek_results.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    if query.strip() and len(results) > 0:
+        with st.expander("Rate these results"):
+            for _, row in results.iterrows():
+                cols = st.columns([4, 1])
+                cols[0].write(f"#{row['rank']}: {row['name']}")
+                feedback_key = f"feedback_{row['item_id']}_{row['rank']}"
+                rating = cols[1].feedback("thumbs", key=feedback_key)
+                state_key = f"feedback_state_{row['item_id']}_{row['rank']}"
+                if rating is not None and st.session_state.get(state_key) != rating:
+                    record_feedback(query, row["item_id"], int(row["rank"]), "up" if rating == 1 else "down")
+                    st.session_state[state_key] = rating
