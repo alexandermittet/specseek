@@ -124,13 +124,15 @@
     <span class="demo-note">Static demo — precomputed results</span>
     <h1>SpecSeek — Datacenter Parts Search</h1>
     <p class="caption">Semantic + hard-spec search over a sample datacenter hardware inventory.
-       This preview shows real pipeline output (BGE embeddings + BM25 fusion, cross-encoder rerank)
-       precomputed for three example queries.</p>
+       By default you're browsing the raw inventory below — pick a demo query to see real
+       pipeline output (BGE embeddings + BM25 fusion, cross-encoder rerank) precomputed for
+       three example queries.</p>
 
     <label class="big" for="query">Choose a demo query</label>
     <select id="query"></select>
     <p class="count" id="count"></p>
     <div class="tablebox"><table id="results"></table></div>
+    <p class="count" id="clipnote"></p>
 
     <footer>Live version supports free-text queries, hard spec filters and inventory upload —
       this page is a server-less preview.</footer>
@@ -177,29 +179,30 @@ dz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { 
 fileinput.addEventListener("change", () => { fileinput.value = ""; showToast(); });
 
 const topn = document.getElementById("topn"), topk = document.getElementById("topk");
-topn.addEventListener("input", () => document.getElementById("topn-val").textContent = topn.value);
-topk.addEventListener("input", () => document.getElementById("topk-val").textContent = topk.value);
 
 // --- Results ---
 fetch("demo_data.json").then(r => r.json()).then(data => {
   const sel = document.getElementById("query");
+  const browseOpt = document.createElement("option");
+  browseOpt.value = "browse";
+  browseOpt.textContent = "— Browse full inventory (no search) —";
+  sel.appendChild(browseOpt);
   data.queries.forEach((q, i) => {
     const opt = document.createElement("option");
     opt.value = i; opt.textContent = q.query;
     sel.appendChild(opt);
   });
-  function render() {
-    const q = data.queries[sel.value];
-    document.getElementById("count").innerHTML =
-      `<strong>${q.results.length}</strong> result(s) from an inventory of ${data.inventory_size} items`;
+  sel.value = "browse";
+
+  function renderTable(rows, cols) {
     const table = document.getElementById("results");
     table.innerHTML = "";
     const thead = table.createTHead().insertRow();
-    COLS.forEach(([_, label]) => { const th = document.createElement("th"); th.textContent = label; thead.appendChild(th); });
+    cols.forEach(([_, label]) => { const th = document.createElement("th"); th.textContent = label; thead.appendChild(th); });
     const body = table.createTBody();
-    q.results.forEach(row => {
+    rows.forEach(row => {
       const tr = body.insertRow();
-      COLS.forEach(([key]) => {
+      cols.forEach(([key]) => {
         const td = tr.insertCell();
         td.textContent = fmt(key, row[key]);
         if (NUM.has(key)) td.className = "num";
@@ -208,6 +211,42 @@ fetch("demo_data.json").then(r => r.json()).then(data => {
       });
     });
   }
+
+  function render() {
+    const clipnote = document.getElementById("clipnote");
+    if (sel.value === "browse") {
+      const n = Number(topn.value);
+      const shown = data.full_inventory.slice(0, n);
+      document.getElementById("count").innerHTML =
+        `Browsing <strong>${shown.length}</strong> of ${data.inventory_size} inventory items ` +
+        `— no search query applied, sorted alphabetically.`;
+      const browseCols = COLS.filter(([key]) => !["rank", "stage1_score", "stage2_score", "match_explanation"].includes(key));
+      renderTable(shown, browseCols);
+      clipnote.textContent = n < data.inventory_size
+        ? `Shortlist slider is capping the view at ${n} items — drag it to reveal more of the inventory.`
+        : "";
+    } else {
+      const q = data.queries[sel.value];
+      const k = Number(topk.value);
+      const shown = q.results.slice(0, k);
+      document.getElementById("count").innerHTML =
+        `Top <strong>${shown.length}</strong> result(s) for this query, reranked from a Stage 1 shortlist ` +
+        `of up to ${topn.value} candidates over an inventory of ${data.inventory_size} items`;
+      renderTable(shown, COLS);
+      clipnote.textContent = k < q.results.length
+        ? `${q.results.length - k} more precomputed result(s) available — raise "Final results (top K)" to see them.`
+        : "";
+    }
+  }
+
+  topn.addEventListener("input", () => {
+    document.getElementById("topn-val").textContent = topn.value;
+    render();
+  });
+  topk.addEventListener("input", () => {
+    document.getElementById("topk-val").textContent = topk.value;
+    render();
+  });
   sel.addEventListener("change", render);
   render();
 }).catch(() => {
