@@ -58,7 +58,21 @@
            border: 1px solid var(--border); border-radius: 8px;
            padding: .55rem .8rem; min-width: min(100%, 420px); }
   .count { color: var(--muted); margin: 1rem 0 .5rem; }
-  .tablebox { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  .scroll-hint { display: none; align-items: center; gap: .4rem; color: var(--accent);
+    font-size: .8rem; margin: 0 0 .5rem; }
+  .scroll-hint.show { display: flex; }
+  .scroll-hint .arrow { animation: nudge 1.4s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+  .tablebox { position: relative; overflow-x: auto; border: 1px solid var(--border);
+    border-radius: 10px; scrollbar-width: thin; }
+  .tablebox::-webkit-scrollbar { height: 10px; }
+  .tablebox::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+  .tablebox::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .tablebox.has-overflow::after { content: ""; position: absolute; top: 0; right: 0;
+    width: 28px; height: 100%; pointer-events: none;
+    background: linear-gradient(to right, transparent, var(--bg)); opacity: 1;
+    transition: opacity .15s; }
+  .tablebox.at-end::after { opacity: 0; }
   table { border-collapse: collapse; width: 100%; font-size: .85rem; white-space: nowrap; }
   th, td { padding: .5rem .7rem; text-align: left; border-bottom: 1px solid var(--border); }
   tr:nth-child(even) td { background: var(--row-alt); }
@@ -131,7 +145,8 @@
     <label class="big" for="query">Choose a demo query</label>
     <select id="query"></select>
     <p class="count" id="count"></p>
-    <div class="tablebox"><table id="results"></table></div>
+    <p class="scroll-hint" id="scrollhint"><span class="arrow">↔</span> Scroll horizontally to see all columns</p>
+    <div class="tablebox" id="tablebox"><table id="results"></table></div>
     <p class="count" id="clipnote"></p>
 
     <footer>Live version supports free-text queries, hard spec filters and inventory upload —
@@ -194,6 +209,19 @@ fetch("demo_data.json").then(r => r.json()).then(data => {
   });
   sel.value = "browse";
 
+  const tablebox = document.getElementById("tablebox");
+  const scrollhint = document.getElementById("scrollhint");
+
+  function updateScrollAffordance() {
+    const overflowing = tablebox.scrollWidth > tablebox.clientWidth + 1;
+    tablebox.classList.toggle("has-overflow", overflowing);
+    scrollhint.classList.toggle("show", overflowing);
+    const atEnd = tablebox.scrollLeft + tablebox.clientWidth >= tablebox.scrollWidth - 1;
+    tablebox.classList.toggle("at-end", !overflowing || atEnd);
+  }
+  tablebox.addEventListener("scroll", updateScrollAffordance);
+  window.addEventListener("resize", updateScrollAffordance);
+
   function renderTable(rows, cols) {
     const table = document.getElementById("results");
     table.innerHTML = "";
@@ -210,6 +238,8 @@ fetch("demo_data.json").then(r => r.json()).then(data => {
         if (key === "rank") td.className = "rank";
       });
     });
+    tablebox.scrollLeft = 0;
+    updateScrollAffordance();
   }
 
   function render() {
