@@ -84,6 +84,15 @@ the BGE and cross-encoder models successfully.
 for `from src import ...` imports to resolve — without it pytest puts `tests/`
 on `sys.path` instead of the project root.
 
+## Static demo
+
+`demo/` is a server-less preview deployed to Vercel (project `specseek`,
+https://specseek.vercel.app, domain `specseek.admitted.dk`). The full Streamlit
+app cannot run on Vercel. `PYTHONPATH=. uv run python scripts/export_demo.py`
+regenerates `demo/demo_data.json` (precomputed results for three fixed queries);
+`demo/index.html` renders them, sidebar controls are inert. Redeploy with
+`vercel deploy --prod` from `demo/`. See `future_work.md` for hosting options.
+
 ## CI
 
 `.github/workflows/ci.yml` runs on push to `main` and on PRs: `uv sync`,
