@@ -6,3 +6,4 @@ data/.cache/
 data/feedback.jsonl
 .env
 .streamlit/
+.DS_Store
