@@ -40,10 +40,15 @@ def main():
 
     payload = {"inventory_size": len(df), "queries": []}
     for query in DEMO_QUERIES:
-        results = search(df, embeddings, index, reranker, query, filters={})
+        results = search(df, embeddings, index, reranker, query, filters={}, top_k=20)
         rows = json.loads(results[DISPLAY_COLS].to_json(orient="records"))
         payload["queries"].append({"query": query, "results": rows})
         print(f"{query!r}: {len(rows)} results")
+
+    inventory_cols = [c for c in DISPLAY_COLS if c not in ("rank", "stage1_score", "stage2_score", "match_explanation")]
+    inventory_rows = json.loads(df.sort_values("name")[inventory_cols].to_json(orient="records"))
+    payload["full_inventory"] = inventory_rows
+    print(f"full_inventory: {len(inventory_rows)} rows")
 
     OUT_PATH.parent.mkdir(exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=1))
